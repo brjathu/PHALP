@@ -39,9 +39,17 @@ class Postprocessor(nn.Module):
                     frame_length = len(smoothed_fast_track_['frame_name'])
                     dict_ava_feat = {}
                     dict_ava_psudo_labels = {}
-                    for idx, appe_idx in enumerate(smoothed_fast_track_['apperance_index']):
-                        dict_ava_feat[appe_idx[0,0]] = smoothed_fast_track_['apperance_emb'][idx]
-                        dict_ava_psudo_labels[appe_idx[0,0]] = smoothed_fast_track_['action_emb'][idx]
+                    if 'apperance_index' in smoothed_fast_track_:
+                        appe_embs = smoothed_fast_track_.get('apperance_emb')
+                        action_embs = smoothed_fast_track_.get('action_emb')
+                        for idx, appe_idx in enumerate(
+                            smoothed_fast_track_['apperance_index']
+                        ):
+                            key = appe_idx[0, 0]
+                            if appe_embs is not None:
+                                dict_ava_feat[key] = appe_embs[idx]
+                            if action_embs is not None:
+                                dict_ava_psudo_labels[key] = action_embs[idx]
                     smoothed_fast_track_['action_label_gt'] = np.zeros((frame_length, 1, 80)).astype(int)
                     smoothed_fast_track_['action_label_psudo'] = dict_ava_psudo_labels
                     smoothed_fast_track_['apperance_dict'] = dict_ava_feat
@@ -49,6 +57,7 @@ class Postprocessor(nn.Module):
 
                     # save the fast tracks in a pkl file
                     save_pkl_path = os.path.join(self.cfg.video.output_dir, "results_temporal_fast/", video_pkl_name + "_" + str(tid_) +  "_" + str(frame_length) + ".pkl")
+                    os.makedirs(os.path.dirname(save_pkl_path), exist_ok=True)
                     joblib.dump(smoothed_fast_track_, save_pkl_path)
 
                 for i_ in range(smoothed_fast_track_['pose_shape'].shape[0]):
